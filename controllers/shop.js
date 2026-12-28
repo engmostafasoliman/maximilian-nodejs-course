@@ -10,27 +10,23 @@ exports.getProducts = (req, res, next) => {
     Product.find().then((products) => {
              res.render("shop/products-list", { prods: products, pageTitle: "Shop", path: "/",isAuthenticated:req.session.isLoggedIn });
 
-    }).catch((err) => {
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 //get product
 exports.getProduct = (req, res, next) => {
     const prodId = req.params.productId;
     Product.findById(prodId).then((product) => {
-        console.log(" product ",product);
+        if (!product) {
+            return next();
+        }
           res.render("shop/product-details", { product: product, pageTitle: product.title, path: "/products",isAuthenticated:req.session.isLoggedIn });
-    }).catch((err) => {
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 //get index 
 exports.getIndex = (req, res, next) => {
     Product.find().then((products) => {
       res.render("shop/index", { prods: products, pageTitle: "Shop", path: "/",isAuthenticated:req.session.isLoggedIn });
-    }).catch((err) => {
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 
 }
 //get cart
@@ -38,9 +34,7 @@ exports.getCart = (req, res, next) => {
     req.user.getCart().then((products)=>{
         console.log(products);
         res.render("shop/cart", { pageTitle: "Cart", path: "/cart", products:products,isAuthenticated:req.session.isLoggedIn});
-    }).catch((err)=>{
-        console.log(err);
-    });
+    }).catch((err) => next(err));
  
 }
 //get checkout
@@ -56,25 +50,19 @@ exports.postCart = (req, res, next) => {
         return req.user.addToCart(product);
     }).then((result)=>{
         res.redirect("/cart");
-    }).catch((err)=>{
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 exports.postCartDeleteItem = (req, res, next) => {
     const prodId = req.body.productId;
     req.user.deleteCartItem(prodId).then((result)=>{
         res.redirect("/cart");
-    }).catch((err)=>{
-        console.log(err);
-    });
+    }).catch((err) => next(err));
     
 }
 exports.postOrder = (req,res,next)=>{
     req.user.addOrder().then((result)=>{
         res.redirect("/orders");
-    }).catch((err)=>{
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 
 //get orders
@@ -87,7 +75,5 @@ exports.getOrders = (req, res, next) => {
             orders: orders,
             isAuthenticated:req.session.isLoggedIn
         });
-    }).catch((err)=>{
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }

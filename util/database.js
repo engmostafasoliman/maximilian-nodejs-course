@@ -1,7 +1,7 @@
 const mongodb = require("mongodb");
 let _db;
 const MongoClient = mongodb.MongoClient;
-const mongoURI = "mongodb+srv://devmostafasoliman_db_user:TvL2qEKQsoLuTR1a@cluster0.hqnkpd7.mongodb.net/shop?appName=Cluster0";
+const mongoURI = process.env.MONGODB_URI;
 
 
 
