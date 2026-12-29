@@ -14,18 +14,14 @@ exports.postAddProduct = (req, res, next) => {
     product.save().then((result) => {
         console.log("created");
         res.redirect("/admin/products"); 
-    }).catch((err) => {
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 
 
 exports.getProducts = (req, res, next) => {
-    Product.find().select("title imageUrl price description").populate("userId","name email").then((products) => {
+    Product.find({ userId: req.user._id }).select("title imageUrl price description").populate("userId","name email").then((products) => {
         res.render("admin/products", { prods: products, pageTitle: "Admin Products", path: "/admin/products",isAuthenticated:req.session.isLoggedIn });
-    }).catch((err) => {
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 exports.postEditProduct = (req, res, next) => {
     const prodId = req.body.productId;
@@ -35,28 +31,25 @@ exports.postEditProduct = (req, res, next) => {
     const updatedDescription = req.body.description;
     
     Product.findById(prodId).then((product) => {
+        if (!product || product.userId.toString() !== req.user._id.toString()) {
+            return res.redirect("/");
+        }
         product.title = updatedTitle;
         product.imageUrl = updatedImageUrl;
         product.price = updatedPrice;
         product.description = updatedDescription;
-        return product.save();
-    }).then(() => {
-        res.redirect("/admin/products");
-    }).catch((err) => {
-        console.log(err);
-        
-    });
+        return product.save().then(() => {
+            res.redirect("/admin/products");
+        });
+    }).catch((err) => next(err));
 }
 exports.postDeleteProduct = (req, res, next) => {
     const prodId = req.body.productId;
     
-    Product.findByIdAndDelete(prodId).then((product) => {
+    Product.deleteOne({ _id: prodId, userId: req.user._id }).then(() => {
         console.log("deleted");
         res.redirect("/admin/products");
-    }).catch((err) => {
-        console.log(err);
-        
-    });
+    }).catch((err) => next(err));
 }
     exports.getEditProduct = (req, res, next) => {
         const editMode = req.query.edit;
@@ -68,15 +61,16 @@ exports.postDeleteProduct = (req, res, next) => {
             return res.redirect("/admin/products");
         }
         Product.findById(prodId).then((product) => {
+            if (!product || product.userId.toString() !== req.user._id.toString()) {
+                return res.redirect("/");
+            }
             res.render("admin/edit-product",
                  { product: product,
                  pageTitle: "Edit Product",
                  path: "/admin/edit-product",
                 editing : editMode
              });
-        }).catch((err) => {
-            console.log(err);
-        });
+        }).catch((err) => next(err));
     }
 
     

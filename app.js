@@ -1,4 +1,5 @@
 const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 require("dotenv").config({ path: path.join(__dirname, "email-credentials.env") });
 const express = require("express");
 const bodyParser = require("body-parser");
@@ -15,7 +16,7 @@ const { doubleCsrf } = require("csrf-csrf");
 const flash = require("connect-flash");
 // const Product = require("./models/products");
 const User = require("./models/user");
-const MONGODB_URI = 'mongodb+srv://devmostafasoliman_db_user:TvL2qEKQsoLuTR1a@cluster0.hqnkpd7.mongodb.net/shop?appName=Cluster0';
+const MONGODB_URI = process.env.MONGODB_URI;
 const store = new MongoDBStore({uri:MONGODB_URI,collection:"sessions"});
 
 const { doubleCsrfProtection, generateCsrfToken } = doubleCsrf({
@@ -47,9 +48,7 @@ app.use((req,res,next)=>{
     User.findById(req.session.user._id).then((user)=>{
         req.user = user;
         next();
-    }).catch((err)=>{
-        console.log(err);
-    });
+    }).catch((err)=>next(err));
 });
 
 app.use((req,res,next)=>{
@@ -62,8 +61,15 @@ app.use(authRoutes);
 app.use("/admin",adminRoutes);
 app.use(shopRoutes);
 app.use(errorController.get404);
+app.use((err, req, res, next) => {
+    // Errors raised before the res.locals middleware (e.g. a bad CSRF token) have no token yet.
+    if (res.locals.csrfToken === undefined) {
+        try { res.locals.csrfToken = generateCsrfToken(req, res); } catch (e) { res.locals.csrfToken = ""; }
+    }
+    errorController.get500(err, req, res, next);
+});
 mongoose.connect(MONGODB_URI).then((result)=>{
-    app.listen(3001);
+    app.listen(process.env.PORT || 3001);
 }).catch((err)=>{
     console.log(err);
 });

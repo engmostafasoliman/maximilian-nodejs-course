@@ -32,9 +32,7 @@ exports.postLogin = (req, res, next) => {
             console.log(err);
             res.redirect("/login");
         });
-    }).catch((err)=>{
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 
 exports.getSignup = (req, res, next) => {
@@ -65,9 +63,7 @@ exports.postSignup = (req, res, next) => {
                 console.log("Signup email not sent:", err.message);
             });
         });
-    }).catch((err)=>{
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 
 exports.getReset = (req, res, next) => {
@@ -91,12 +87,10 @@ exports.postReset = (req, res, next) => {
             user.resetTokenExpiration = Date.now() + 3600000;
             return user.save().then(() => {
                 res.redirect("/");
-                const resetLink = `http://localhost:3001/reset/${token}`;
+                const resetLink = `${req.protocol}://localhost:${process.env.PORT || 3001}/reset/${token}`;
                 return sendResetEmail(email, resetLink);
             });
-        }).catch((err) => {
-            console.log(err);
-        });
+        }).catch((err) => next(err));
     });
 }
 
@@ -114,9 +108,7 @@ exports.getNewPassword = (req, res, next) => {
             userId: user._id.toString(),
             passwordToken: token,
         });
-    }).catch((err) => {
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 
 exports.postNewPassword = (req, res, next) => {
@@ -142,9 +134,7 @@ exports.postNewPassword = (req, res, next) => {
         }).then(() => {
             res.redirect("/login");
         });
-    }).catch((err) => {
-        console.log(err);
-    });
+    }).catch((err) => next(err));
 }
 
 exports.postLogout = (req, res, next) => {
